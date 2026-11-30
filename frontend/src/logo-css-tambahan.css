@@ -1,0 +1,8 @@
+/* ===== TAMBAHKAN di paling bawah src/styles.css ===== */
+.brand-lockup{display:inline-flex;align-items:center;gap:10px}
+.brand-icon{height:44px;width:auto;display:block}
+.brand-text{display:flex;flex-direction:column;line-height:1}
+.brand-first{color:var(--teal,#31b2bc);font-weight:600;font-size:.95rem;letter-spacing:.02em}
+.brand-rest{color:var(--brand);font-weight:800;font-size:1.35rem;text-transform:uppercase;letter-spacing:.01em}
+.brand.light .brand-lockup{background:#fff;padding:8px 14px;border-radius:10px}
+.brand.light .brand-img{height:52px}

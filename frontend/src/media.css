@@ -1,0 +1,17 @@
+/* Tambahkan di akhir src/styles.css, atau import di main.jsx: import './media.css'; */
+:root { --brand-teal: #31b2bc; --brand-navy: #245f82; }
+
+.brand-logo { display: inline-flex; align-items: center; }
+.brand-logo-img { height: 44px; width: auto; display: block; }
+.brand-logo-img.on-dark { background: #fff; padding: 8px 12px; border-radius: 10px; height: 52px; }
+
+.hero-video { position: relative; overflow: hidden; min-height: 460px; display: flex; align-items: center; color: #fff; }
+.hero-video__media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hero-video__overlay { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(20,60,85,.85) 0%, rgba(20,60,85,.55) 55%, rgba(20,60,85,.25) 100%); }
+.hero-video__content { position: relative; z-index: 1; padding: 64px 0; }
+.hero-video h1, .hero-video p { color: #fff; }
+@media (prefers-reduced-motion: reduce) { .hero-video__media { display: none; } .hero-video { background: url('/media/hero-poster.jpg') center/cover; } }
+
+.clinic-profile { padding: 56px 0; }
+.clinic-profile__frame { margin-top: 20px; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.15); background: #000; aspect-ratio: 16/9; }
+.clinic-profile__frame video { width: 100%; height: 100%; display: block; }

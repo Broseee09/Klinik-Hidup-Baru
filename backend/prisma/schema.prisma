@@ -1,0 +1,216 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  DOCTOR
+  PHARMACIST
+  PATIENT
+}
+
+enum AppointmentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  IN_EXAMINATION
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum PrescriptionStatus {
+  WAITING_PAYMENT
+  READY
+  DISPENSED
+}
+
+enum InvoiceStatus {
+  UNPAID
+  WAITING_CONFIRMATION
+  PAID
+}
+
+enum PaymentMethod {
+  CASH
+  TRANSFER
+  QRIS
+}
+
+model User {
+  id                 Int        @id @default(autoincrement())
+  email              String     @unique
+  passwordHash       String
+  name               String
+  phone              String?
+  role               Role
+  isActive           Boolean    @default(true)
+  mustChangePassword Boolean    @default(false)
+  createdAt          DateTime   @default(now())
+  doctor             Doctor?
+  patient            Patient?
+  auditLogs          AuditLog[]
+}
+
+model Patient {
+  id           Int           @id @default(autoincrement())
+  userId       Int           @unique
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  birthDate    DateTime?     @db.Date
+  gender       String?
+  address      String?
+  appointments Appointment[]
+}
+
+model Poli {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  doctors     Doctor[]
+}
+
+model Doctor {
+  id           Int              @id @default(autoincrement())
+  userId       Int              @unique
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  poliId       Int
+  poli         Poli             @relation(fields: [poliId], references: [id])
+  bio          String?
+  photoUrl     String?
+  fee          Int              @default(0)
+  isActive     Boolean          @default(true)
+  schedules    DoctorSchedule[]
+  appointments Appointment[]
+}
+
+model DoctorSchedule {
+  id          Int     @id @default(autoincrement())
+  doctorId    Int
+  doctor      Doctor  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  dayOfWeek   Int
+  startTime   String
+  endTime     String
+  slotMinutes Int     @default(30)
+  isActive    Boolean @default(true)
+
+  @@index([doctorId])
+}
+
+model Appointment {
+  id           Int               @id @default(autoincrement())
+  patientId    Int
+  patient      Patient           @relation(fields: [patientId], references: [id])
+  doctorId     Int
+  doctor       Doctor            @relation(fields: [doctorId], references: [id])
+  date         DateTime          @db.Date
+  time         String
+  complaint    String?
+  status       AppointmentStatus @default(PENDING)
+  rejectReason String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  record       MedicalRecord?
+  prescription Prescription?
+  invoice      Invoice?
+
+  @@index([doctorId, date])
+  @@index([patientId])
+}
+
+model MedicalRecord {
+  id            Int         @id @default(autoincrement())
+  appointmentId Int         @unique
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  diagnosis     String
+  notes         String?
+  createdAt     DateTime    @default(now())
+}
+
+model Medicine {
+  id       Int                @id @default(autoincrement())
+  name     String             @unique
+  unit     String
+  price    Int
+  minStock Int                @default(10)
+  isActive Boolean            @default(true)
+  batches  MedicineBatch[]
+  items    PrescriptionItem[]
+}
+
+model MedicineBatch {
+  id          Int      @id @default(autoincrement())
+  medicineId  Int
+  medicine    Medicine @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+  batchNumber String
+  expiryDate  DateTime @db.Date
+  quantity    Int
+  createdAt   DateTime @default(now())
+
+  @@unique([medicineId, batchNumber])
+}
+
+model Prescription {
+  id            Int                @id @default(autoincrement())
+  appointmentId Int                @unique
+  appointment   Appointment        @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  status        PrescriptionStatus @default(WAITING_PAYMENT)
+  items         PrescriptionItem[]
+  dispensedAt   DateTime?
+  dispensedById Int?
+}
+
+model PrescriptionItem {
+  id             Int          @id @default(autoincrement())
+  prescriptionId Int
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  medicineId     Int
+  medicine       Medicine     @relation(fields: [medicineId], references: [id])
+  quantity       Int
+  instructions   String?
+  priceAtTime    Int
+}
+
+model Invoice {
+  id              Int            @id @default(autoincrement())
+  appointmentId   Int            @unique
+  appointment     Appointment    @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  consultationFee Int
+  medicineTotal   Int            @default(0)
+  total           Int
+  status          InvoiceStatus  @default(UNPAID)
+  method          PaymentMethod?
+  proofNote       String?
+  proofImage      String?
+  paidAt          DateTime?
+  confirmedById   Int?
+  createdAt       DateTime       @default(now())
+}
+
+model ClinicSetting {
+  id          Int     @id @default(1)
+  name        String
+  address     String
+  phone       String
+  logoUrl     String?
+  bankName    String?
+  bankAccount String?
+  qrisNote    String?
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String?
+  detail    String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

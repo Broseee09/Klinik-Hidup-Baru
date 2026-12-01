@@ -1,11 +1,24 @@
-import { Link, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import Logo from './Logo.jsx';
 import { useAuth, useClinic } from '../context.jsx';
 
 export default function Layout() {
   const { user, logout } = useAuth();
   const clinic = useClinic();
-    const navigate = useNavigate();
+  const navigate = useNavigate();
+  const loc = useLocation();
+  const [open, setOpen] = useState(false);
+
+  // Tutup menu hamburger saat pindah halaman atau tekan Esc.
+  useEffect(() => { setOpen(false); }, [loc.pathname, loc.hash]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
   const keluar = async () => {
     navigate('/');
     await logout();
@@ -17,7 +30,19 @@ export default function Layout() {
           <Link to="/" className="brand" aria-label={clinic.name}>
             <Logo />
           </Link>
-          <nav className="nav-links">
+          <button
+            type="button"
+            className="nav-toggle"
+            aria-expanded={open}
+            aria-controls="nav-menu"
+            aria-label={open ? 'Tutup menu' : 'Buka menu'}
+            onClick={() => setOpen((o) => !o)}
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+            </svg>
+          </button>
+          <nav id="nav-menu" className={open ? 'nav-links is-open' : 'nav-links'} onClick={() => setOpen(false)}>
             <Link to="/">Beranda</Link>
             <Link to="/#poli">Poli</Link>
             <Link to="/#dokter">Dokter</Link>
